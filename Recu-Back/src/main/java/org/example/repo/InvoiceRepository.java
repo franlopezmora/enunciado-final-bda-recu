@@ -5,12 +5,11 @@ import jakarta.persistence.TypedQuery;
 
 import org.example.domain.Customer;
 import org.example.domain.Invoice;
-import org.example.domain.Invoice;
-
 
 import java.math.BigDecimal;
 import java.sql.*;
 import java.util.Date;
+import java.util.List;
 
 
 public class InvoiceRepository {
@@ -45,6 +44,26 @@ public class InvoiceRepository {
         inv.setTotal(total);
         em.persist(inv);
         return inv;
+    }
+
+    public Invoice findByCustomerAndDate(Customer customer, Date invoiceDate) {
+        if (customer == null || invoiceDate == null) return null;
+        // Buscar por customer y fecha (solo día, sin hora)
+        // Filtrar en memoria para compatibilidad con H2
+        java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd");
+        String dateStr = sdf.format(invoiceDate);
+        
+        TypedQuery<Invoice> q = em.createQuery(
+                "SELECT i FROM Invoice i WHERE i.customerId = :customer",
+                Invoice.class);
+        q.setParameter("customer", customer);
+        List<Invoice> all = q.getResultList();
+        for (Invoice inv : all) {
+            if (sdf.format(inv.getInvoiceDate()).equals(dateStr)) {
+                return inv;
+            }
+        }
+        return null;
     }
     
 
